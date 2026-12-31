@@ -1,30 +1,59 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Global Finder: remote and visa-sponsorship jobs</title>
 <style>
-:root{--bg:#f3f6fb;--fg:#10213f;--mute:#56647d;--line:#c9d3e4;--link:#0b55c4;--tag:#ffd447}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1b33;--fg:#eaf0fb;--mute:#a7b4cc;--line:#2c3c5e;--link:#8ab6ff}}
-body{margin:0 auto;max-width:44rem;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-h1{font:800 2.4rem/1.1 Georgia,serif;margin:.5rem 0}a{color:var(--link)}p,small{color:var(--mute)}
-input,select{font:inherit;width:100%;box-sizing:border-box;padding:.7rem;margin-bottom:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
-article{padding:.9rem 0;border-top:1px solid var(--line)}article a{font-weight:700}
-b.v{background:var(--tag);color:#10213f;font-size:.8rem;padding:0 .4rem;border-radius:3px}
-button{font:inherit;padding:.7rem 1rem;width:100%}
+:root{--bg:#eef2f9;--card:#fff;--fg:#10213f;--mute:#56647d;--line:#d3dcea;--link:#0b55c4;--side:#10213f;--tag:#ffd447}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1428;--card:#14213d;--fg:#eaf0fb;--mute:#a7b4cc;--line:#2c3c5e;--link:#8ab6ff;--side:#080f20}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr)}
+aside{background:var(--side);color:#eaf0fb;padding:1.25rem}
+h1{font:800 1.8rem/1.1 Georgia,serif;margin:0 0 .75rem}
+summary{cursor:pointer;font-weight:700;padding:.5rem 0}
+label{display:block;margin-top:.8rem;font-size:.9rem}
+input[type=search],select{font:inherit;width:100%;padding:.65rem;border:0;border-radius:8px;background:#fff;color:#10213f}
+aside button{margin-top:1rem;width:100%;font:inherit;font-weight:700;padding:.65rem;border:0;border-radius:8px;background:var(--tag);color:#10213f;cursor:pointer}
+main{padding:1.25rem;min-width:0}
+#n{color:var(--mute);margin:0 0 1rem}
+#list{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.35rem;overflow-wrap:anywhere}
+article a{color:var(--link);font-weight:700;font-size:1.05rem}
+article small{color:var(--mute);margin-top:auto}
+.tag{align-self:flex-start;background:var(--tag);color:#10213f;font-size:.8rem;padding:0 .45rem;border-radius:4px}
+#more{display:block;margin:1.25rem auto;font:inherit;padding:.65rem 1.5rem}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+@media(min-width:760px){body{grid-template-columns:17rem minmax(0,1fr)}aside{position:sticky;top:0;height:100vh;overflow:auto}summary{display:none}main{padding:2rem}}
 </style></head><body>
-<h1>Global Finder</h1>
-<p>International jobs from Remotive, Jobicy and Arbeitnow, refreshed daily. <strong>Never pay to get a job.</strong> Check the employer’s own website before sending documents.</p>
-<input id="q" type="search" placeholder="Search title, company or country" aria-label="Search jobs">
-<select id="t" aria-label="Job type"><option value="">Remote and visa sponsorship</option><option value="remote">Remote only</option><option value="visa">Mentions visa or relocation</option></select>
-<small id="n">Loading jobs…</small><main id="list"></main><button id="more" hidden>Show more jobs</button>
+<aside><h1>Global Finder</h1>
+<details id="d"><summary>Search and filters</summary>
+<label>Jobs I want<input id="q" type="search" placeholder="e.g. driver, nurse, developer"></label>
+<small>Separate several with commas.</small>
+<label>Country or region<input id="c" type="search" placeholder="e.g. Germany, Africa, Worldwide"></label>
+<label>Job type<select id="t"><option value="">Remote and visa sponsorship</option><option value="remote">Remote only</option><option value="visa">Visa or relocation</option></select></label>
+<label><input id="new" type="checkbox"> Only new since my last visit</label>
+<button id="clear">Clear search</button>
+<p><small>Your search is saved on this device and runs each time you open the page.</small></p>
+<p><strong>Never pay to get a job.</strong> Check the employer’s own website before sending documents.</p>
+</details></aside>
+<main><p id="n" aria-live="polite">Loading jobs…</p><div id="list"></div><button id="more" hidden>Show more jobs</button></main>
 <script>
-let all=[],max=40;const $=i=>document.getElementById(i);
-const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
-function draw(){const q=$('q').value.toLowerCase(),t=$('t').value;
-const r=all.filter(j=>(!t||j[t])&&(j.title+' '+j.company+' '+j.location).toLowerCase().includes(q));
-$('n').textContent=r.length+' jobs. Updated '+window.up;
+let all=[],max=30,up='';const $=i=>document.getElementById(i),ids=['q','c','t'];
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const saved=load('gf-search')||{};ids.forEach(i=>$(i).value=saved[i]||'');
+const seen=new Set(load('gf-seen')||[]),isNew=j=>seen.size>0&&!seen.has(j.url);
+$('d').open=matchMedia('(min-width:760px)').matches;
+matchMedia('(min-width:760px)').onchange=e=>$('d').open=e.matches;
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e};
+function draw(){const words=$('q').value.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean),c=$('c').value.trim().toLowerCase(),t=$('t').value;
+const r=all.filter(j=>(!t||j[t])&&(!$('new').checked||isNew(j))&&j.location.toLowerCase().includes(c)&&(!words.length||words.some(w=>(j.title+' '+j.company).toLowerCase().includes(w))));
+$('n').textContent=r.length?r.length+' jobs found. Updated '+up:'No jobs match. Try fewer words or clear the search.';
 $('list').replaceChildren(...r.slice(0,max).map(j=>{const a=el('article',''),l=el('a',j.title);l.href=j.url;l.target='_blank';l.rel='noopener';
-a.append(l,el('div',j.company+', '+j.location),el('small',(j.remote?'Remote. ':'')+j.date+' via '+j.source+' '));
-if(j.visa){const b=el('b','Visa/relocation mentioned');b.className='v';a.append(b)}return a}));
+if(isNew(j))a.append(el('span','New','tag'));a.append(l,el('div',j.company),el('div',j.location));
+if(j.visa)a.append(el('span','Visa or relocation mentioned','tag'));
+a.append(el('small',(j.remote?'Remote. ':'')+j.date+' via '+j.source));return a}));
 $('more').hidden=r.length<=max}
-$('q').oninput=$('t').onchange=()=>{max=40;draw()};$('more').onclick=()=>{max+=40;draw()};
-fetch('jobs.json').then(r=>r.json()).then(d=>{all=d.jobs;window.up=new Date(d.updated).toLocaleDateString();draw()}).catch(()=>$('n').textContent='Jobs aren’t ready yet. Run the workflow in the Actions tab, then reload.');
+function changed(){max=30;const s={};ids.forEach(i=>s[i]=$(i).value);save('gf-search',s);draw()}
+ids.forEach(i=>$(i).oninput=changed);$('new').onchange=changed;
+$('clear').onclick=()=>{ids.forEach(i=>$(i).value='');$('new').checked=false;changed()};
+$('more').onclick=()=>{max+=30;draw()};
+function get(){fetch('jobs.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{all=d.jobs;up=new Date(d.updated).toLocaleString();draw();save('gf-seen',all.map(j=>j.url))}).catch(()=>{if(!all.length)$('n').textContent='Couldn’t load jobs. Reload the page.'})}
+get();setInterval(get,18e5);
 </script></body></html>
