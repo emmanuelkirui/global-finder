@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Finder: remote and visa-sponsorship jobs</title>
+<style>
+:root{--bg:#f3f6fb;--fg:#10213f;--mute:#56647d;--line:#c9d3e4;--link:#0b55c4;--tag:#ffd447}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b33;--fg:#eaf0fb;--mute:#a7b4cc;--line:#2c3c5e;--link:#8ab6ff}}
+body{margin:0 auto;max-width:44rem;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+h1{font:800 2.4rem/1.1 Georgia,serif;margin:.5rem 0}a{color:var(--link)}p,small{color:var(--mute)}
+input,select{font:inherit;width:100%;box-sizing:border-box;padding:.7rem;margin-bottom:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+article{padding:.9rem 0;border-top:1px solid var(--line)}article a{font-weight:700}
+b.v{background:var(--tag);color:#10213f;font-size:.8rem;padding:0 .4rem;border-radius:3px}
+button{font:inherit;padding:.7rem 1rem;width:100%}
+</style></head><body>
+<h1>Global Finder</h1>
+<p>International jobs from Remotive, Jobicy and Arbeitnow, refreshed daily. <strong>Never pay to get a job.</strong> Check the employer’s own website before sending documents.</p>
+<input id="q" type="search" placeholder="Search title, company or country" aria-label="Search jobs">
+<select id="t" aria-label="Job type"><option value="">Remote and visa sponsorship</option><option value="remote">Remote only</option><option value="visa">Mentions visa or relocation</option></select>
+<small id="n">Loading jobs…</small><main id="list"></main><button id="more" hidden>Show more jobs</button>
+<script>
+let all=[],max=40;const $=i=>document.getElementById(i);
+const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
+function draw(){const q=$('q').value.toLowerCase(),t=$('t').value;
+const r=all.filter(j=>(!t||j[t])&&(j.title+' '+j.company+' '+j.location).toLowerCase().includes(q));
+$('n').textContent=r.length+' jobs. Updated '+window.up;
+$('list').replaceChildren(...r.slice(0,max).map(j=>{const a=el('article',''),l=el('a',j.title);l.href=j.url;l.target='_blank';l.rel='noopener';
+a.append(l,el('div',j.company+', '+j.location),el('small',(j.remote?'Remote. ':'')+j.date+' via '+j.source+' '));
+if(j.visa){const b=el('b','Visa/relocation mentioned');b.className='v';a.append(b)}return a}));
+$('more').hidden=r.length<=max}
+$('q').oninput=$('t').onchange=()=>{max=40;draw()};$('more').onclick=()=>{max+=40;draw()};
+fetch('jobs.json').then(r=>r.json()).then(d=>{all=d.jobs;window.up=new Date(d.updated).toLocaleDateString();draw()}).catch(()=>$('n').textContent='Jobs aren’t ready yet. Run the workflow in the Actions tab, then reload.');
+</script></body></html>
